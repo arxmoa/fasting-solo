@@ -1,0 +1,19 @@
+{
+  "name": "장기 단식 트래커 (Fasting Solo)",
+  "short_name": "단식 트래커",
+  "description": "Zero-Build 단일 레포 장기 단식·전해질·보식 트래커 + GitHub LWW 동기화 + P-IDAS Bridge v1",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F5",
+  "theme_color": "#1E4D3B",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

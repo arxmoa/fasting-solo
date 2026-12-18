@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1E4D3B" />
+    <meta
+      name="description"
+      content="Zero-Build 단일 레포 장기 단식 트래커 — 타이머, 전해질, 보식, 동일 레포 월별 LWW 동기화, P-IDAS Bridge v1"
+    />
+    <title>장기 단식 트래커 · Fasting Solo</title>
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <button type="button" class="brand-btn" data-action="nav-tab" data-tab="timer">
+            장기 단식 트래커
+          </button>
+
+          <nav class="desktop-nav" aria-label="주요 메뉴">
+            <button type="button" class="nav-link" data-nav="timer" data-action="nav-tab" data-tab="timer">
+              타이머
+            </button>
+            <button type="button" class="nav-link" data-nav="refeed" data-action="nav-tab" data-tab="refeed">
+              보식·전해질
+            </button>
+            <button type="button" class="nav-link" data-nav="ledger" data-action="nav-tab" data-tab="ledger">
+              기록·전송
+            </button>
+            <button type="button" class="nav-link" data-nav="sync" data-action="nav-tab" data-tab="sync">
+              <span>동기화·가이드</span>
+              <span class="dirty-dot" data-dirty-indicator hidden aria-label="미동기화 변경사항 있음"></span>
+            </button>
+          </nav>
+
+          <div class="topbar-actions">
+            <button
+              type="button"
+              class="sync-pill"
+              data-action="quick-sync"
+              data-sync-pill
+              title="변경된 월 데이터를 동일 GitHub 저장소와 동기화"
+            >
+              <span class="sync-pill-dot" data-sync-pill-dot></span>
+              <span data-sync-pill-label>동기화</span>
+            </button>
+            <button type="button" class="btn-primary-sm" data-action="header-cta" data-header-cta>
+              새 단식
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="workspace" class="workspace" aria-live="polite"></main>
+
+      <nav class="mobile-nav" aria-label="모바일 하단 메뉴">
+        <button type="button" class="mobile-nav-btn" data-nav="timer" data-action="nav-tab" data-tab="timer">
+          <span class="mobile-nav-label">타이머</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-nav="refeed" data-action="nav-tab" data-tab="refeed">
+          <span class="mobile-nav-label">보식</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-nav="ledger" data-action="nav-tab" data-tab="ledger">
+          <span class="mobile-nav-label">기록·전송</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-nav="sync" data-action="nav-tab" data-tab="sync">
+          <span class="mobile-nav-label">
+            동기화
+            <span class="dirty-dot" data-dirty-indicator hidden></span>
+          </span>
+        </button>
+      </nav>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
