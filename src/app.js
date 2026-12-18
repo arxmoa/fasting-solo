@@ -416,6 +416,71 @@ async function runSameOriginBootstrap() {
   render();
 }
 
+/**
+ * One-click client-side PAT bootstrap via URL hash fragment (#pat=github_pat_...).
+ * Hash fragments are never transmitted to servers and are stripped immediately via replaceState.
+ */
+async function consumeHashPatBootstrap() {
+  const rawHash = window.location.hash;
+  if (!rawHash || rawHash.length < 2) return;
+  const params = new URLSearchParams(rawHash.slice(1));
+  const pat = (params.get('pat') || '').trim();
+  const owner = (params.get('owner') || '').trim();
+  const repo = (params.get('repo') || '').trim();
+  const branch = (params.get('branch') || '').trim();
+
+  if (!pat && !owner && !repo) return;
+
+  // Strip sensitive hash from address bar immediately
+  try {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  } catch {
+    // Ignore history API errors
+  }
+
+  if (owner || repo || branch) {
+    state.ghConfig = {
+      ...state.ghConfig,
+      owner: owner || state.ghConfig.owner,
+      repo: repo || state.ghConfig.repo,
+      branch: branch || state.ghConfig.branch || 'main',
+    };
+    saveGhConfig(state.ghConfig);
+  }
+
+  if (!pat) {
+    render();
+    return;
+  }
+
+  state.activeTab = 'sync';
+  if (isForbiddenPat(pat)) {
+    state.syncResult = {
+      status: 'auth_error',
+      message: 'Classic PAT(ghp_...)는 보안상 차단됩니다. Fine-grained PAT(github_pat_...)를 사용해 주세요.',
+    };
+    render();
+    return;
+  }
+
+  saveGhPat(pat);
+  state.storedPat = pat;
+  state.isSyncing = true;
+  render();
+
+  const conn = await testGitHubConnection(state.ghConfig, pat);
+  state.syncResult = conn;
+  state.isSyncing = false;
+  render();
+
+  if (conn.status === 'ok') {
+    showToast('토큰 자동 주입 및 저장소 연결 완료!');
+    await runSyncNow();
+  } else {
+    showToast('토큰 연결 확인 실패 — 권한 또는 만료를 확인하세요');
+  }
+}
+
 function getSelectedLedgerSession() {
   const activeAll = state.sessions
     .filter((s) => !s.deleted_at)
@@ -555,7 +620,6 @@ document.addEventListener('click', async (event) => {
     const entryId = btn.dataset.entryId;
     if (!active || !entryId) return;
     const now = Date.now();
-    // Soft-delete sub-item so sub-array union merge propagates deletions cleanly across devices
     mutateSessions(
       (prev) =>
         prev.map((s) =>
@@ -1159,6 +1223,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Initial Render + 1-Second Live Tick
+// Initial Render + 1-Click Hash PAT Bootstrap + 1-Second Live Tick
 render();
+consumeHashPatBootstrap();
 window.setInterval(tickActiveTimer, 1000);
