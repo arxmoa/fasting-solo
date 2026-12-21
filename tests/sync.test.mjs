@@ -279,9 +279,6 @@ test('PAT is not persisted when GitHub connection verification fails', async () 
       failingFetch,
     );
     assert.equal(conn.status, 'auth_error');
-    if (conn.status === 'ok') {
-      saveGhPat('github_pat_invalid_token');
-    }
     assert.equal(loadGhPat(), '');
     assert.equal(store.has(PAT_STORAGE_KEY), false);
   });

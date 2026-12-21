@@ -1,4 +1,4 @@
-import { detectRepoFromLocation, GH_CONFIG_STORAGE_KEY, PAT_STORAGE_KEY } from './ghSync.js';
+import { GH_CONFIG_STORAGE_KEY, PAT_STORAGE_KEY } from './ghSync.js';
 import { DEFAULT_PIDAS_ORIGIN } from './pidasBridge.js';
 
 export const SESSIONS_STORAGE_KEY = 'fasting_solo_sessions_v1';
@@ -32,9 +32,8 @@ export const DEFAULT_SYNC_REPO = {
 export const LEGACY_PAT_STORAGE_KEY = 'fasting_solo_gh_pat';
 
 export function loadGhConfig() {
-  const detected = detectRepoFromLocation();
   const defaults = {
-    owner: detected?.owner ?? DEFAULT_SYNC_REPO.owner,
+    owner: DEFAULT_SYNC_REPO.owner,
     repo: DEFAULT_SYNC_REPO.repo,
     branch: DEFAULT_SYNC_REPO.branch,
     pidasOrigin: DEFAULT_PIDAS_ORIGIN,
