@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fasting-solo-shell-v1';
+const CACHE_NAME = 'fasting-solo-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -39,8 +39,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache GitHub API calls or live sync data files in SW
-  if (url.hostname === 'api.github.com' || url.pathname.includes('/data/')) {
+  // Never cache GitHub API calls in SW
+  if (url.hostname === 'api.github.com') {
     return;
   }
 

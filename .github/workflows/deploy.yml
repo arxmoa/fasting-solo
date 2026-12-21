@@ -36,10 +36,15 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Stage static site
+        run: |
+          mkdir -p _site
+          cp -r index.html sw.js manifest.webmanifest icon.svg .nojekyll styles src _site/
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "_site"
 
       - name: Deploy to GitHub Pages
         id: deployment

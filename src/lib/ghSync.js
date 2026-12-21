@@ -6,7 +6,7 @@ import {
   toKstYearMonth,
 } from './pidasBridge.js';
 
-export const PAT_STORAGE_KEY = 'fasting_solo_gh_pat';
+export const PAT_STORAGE_KEY = 'pidas_spoke_fasting-solo_gh_pat';
 export const GH_CONFIG_STORAGE_KEY = 'fasting_solo_gh_config';
 export const MAX_MONTHLY_FILE_BYTES = 512 * 1024; // 512 KB guard (< 1 MB Contents API limit)
 export const MAX_CONFLICT_RETRIES = 2;
@@ -267,30 +267,6 @@ export async function testGitHubConnection(config, pat, fetchImpl = fetch) {
       status: 'network_error',
       message: `네트워크 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`,
     };
-  }
-}
-
-/**
- * PAT-free same-origin read bootstrap for single-repo Public GitHub Pages deployments.
- */
-export async function fetchSameOriginMonthFile(yearMonth, fetchImpl = fetch) {
-  const path = getMonthlyDataPath(yearMonth);
-  try {
-    const res = await fetchImpl(`./${path}?t=${Date.now()}`, {
-      method: 'GET',
-      cache: 'no-store',
-    });
-    if (res.status === 404) return { status: 'not_found', sessions: [] };
-    if (!res.ok) return { status: 'error', httpStatus: res.status };
-    const parsed = await res.json();
-    const sessions = Array.isArray(parsed)
-      ? parsed
-      : Array.isArray(parsed?.sessions)
-        ? parsed.sessions
-        : [];
-    return { status: 'found', sessions };
-  } catch {
-    return { status: 'error' };
   }
 }
 

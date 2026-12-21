@@ -20,7 +20,6 @@ import {
   triggerJsonDownload,
 } from './lib/pidasBridge.js';
 import {
-  fetchSameOriginMonthFile,
   getSessionYearMonth,
   isForbiddenPat,
   mergeRecordsLww,
@@ -385,37 +384,6 @@ async function runPullAllMonths() {
   render();
 }
 
-async function runSameOriginBootstrap() {
-  if (state.isSyncing) return;
-  state.isSyncing = true;
-  render();
-
-  const months = resolveTargetSyncMonths([]);
-  let fetchedCount = 0;
-  let merged = state.sessions;
-
-  for (const ym of months) {
-    const res = await fetchSameOriginMonthFile(ym);
-    if (res.status === 'found' && res.sessions.length > 0) {
-      merged = mergeRecordsLww(merged, res.sessions);
-      fetchedCount += res.sessions.length;
-    }
-  }
-
-  state.sessions = merged;
-  saveSessions(state.sessions);
-  state.syncResult = {
-    status: 'ok',
-    message:
-      fetchedCount > 0
-        ? `동일 도메인(${months.join(', ')})에서 PAT 없이 ${fetchedCount}건을 읽어 병합했습니다.`
-        : `동일 도메인 data/(${months.join(', ')})에 공개된 JSON 파일이 아직 없습니다.`,
-  };
-  showToast(state.syncResult.message);
-  state.isSyncing = false;
-  render();
-}
-
 /**
  * One-click client-side PAT bootstrap via URL hash fragment (#pat=github_pat_...).
  * Hash fragments are never transmitted to servers and are stripped immediately via replaceState.
@@ -463,21 +431,22 @@ async function consumeHashPatBootstrap() {
     return;
   }
 
-  saveGhPat(pat);
-  state.storedPat = pat;
   state.isSyncing = true;
   render();
 
   const conn = await testGitHubConnection(state.ghConfig, pat);
   state.syncResult = conn;
   state.isSyncing = false;
-  render();
 
   if (conn.status === 'ok') {
+    saveGhPat(pat);
+    state.storedPat = pat;
+    render();
     showToast('토큰 자동 주입 및 저장소 연결 완료!');
     await runSyncNow();
   } else {
-    showToast('토큰 연결 확인 실패 — 권한 또는 만료를 확인하세요');
+    render();
+    showToast('토큰 연결 확인 실패 — 토큰이 저장되지 않았습니다');
   }
 }
 
@@ -864,8 +833,48 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
-  if (action === 'bootstrap-same-origin') {
-    await runSameOriginBootstrap();
+  if (action === 'copy-mobile-url') {
+    const pat = String(state.storedPat || '').trim();
+    if (!pat) {
+      state.syncResult = {
+        status: 'auth_error',
+        message: '저장된 Fine-grained PAT가 없어 모바일 연결 URL을 복사할 수 없습니다. 먼저 설정·토큰 저장을 완료해 주세요.',
+      };
+      showToast('먼저 Fine-grained PAT를 저장해 주세요');
+      render();
+      return;
+    }
+    if (isForbiddenPat(pat)) {
+      state.syncResult = {
+        status: 'auth_error',
+        message: 'Classic PAT(ghp_...)는 복사할 수 없습니다. Fine-grained PAT(github_pat_...)를 사용해 주세요.',
+      };
+      render();
+      return;
+    }
+    const params = new URLSearchParams({
+      pat,
+      owner: state.ghConfig.owner || 'arxmoa',
+      repo: state.ghConfig.repo || 'extended-fasting-sync',
+      branch: state.ghConfig.branch || 'main',
+    });
+    const mobileUrl = `${window.location.origin}${window.location.pathname}#${params.toString()}`;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(mobileUrl);
+      state.syncResult = {
+        status: 'ok',
+        message: '모바일 연결 URL이 클립보드에 복사되었습니다. 개인 기기 전송 후 기록 삭제 권장.',
+      };
+      showToast('모바일 연결 URL 복사됨 (개인 기기 전송 후 기록 삭제 권장)');
+    } catch {
+      state.syncResult = {
+        status: 'network_error',
+        message: '클립보드 권한이 차단되어 모바일 연결 URL을 복사할 수 없습니다.',
+      };
+      showToast('클립보드 복사 실패 — 브라우저 권한을 확인하세요');
+    }
+    render();
     return;
   }
 

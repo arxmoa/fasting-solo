@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createDemoSeedSessions } from '../src/lib/fastingLogic.js';
 import {
   canonicalizeSessions,
   detectRepoFromLocation,
   encodeUtf8ToBase64,
   getMonthlyDataPath,
+  GH_CONFIG_STORAGE_KEY,
   isForbiddenPat,
   isValidYearMonth,
   mergeRecordsLww,
@@ -14,10 +16,12 @@ import {
   sanitizeBackupForExport,
   syncMonthsBatch,
   syncMonthWithGitHub,
+  testGitHubConnection,
 } from '../src/lib/ghSync.js';
+import { LEGACY_PAT_STORAGE_KEY, loadGhConfig, loadGhPat, saveGhPat } from '../src/lib/storage.js';
 
 test('single-repo location detection & year-month validation guard', () => {
-  assert.equal(PAT_STORAGE_KEY, 'fasting_solo_gh_pat');
+  assert.equal(PAT_STORAGE_KEY, 'pidas_spoke_fasting-solo_gh_pat');
   assert.deepEqual(
     detectRepoFromLocation({ hostname: 'arxmoa.github.io', pathname: '/fasting-solo/' }),
     { owner: 'arxmoa', repo: 'fasting-solo' },
@@ -191,3 +195,110 @@ test('resolveTargetSyncMonths covers cross-month boundaries and syncMonthsBatch 
   assert.equal(putPaths.length, 1);
   assert.equal(putPaths[0].endsWith('/contents/data/2026-12.json'), true);
 });
+
+function withMockWindowStorage(initial = {}, fn) {
+  const store = new Map(Object.entries(initial));
+  const stats = { setCount: 0, removeCount: 0 };
+  const prevWindow = globalThis.window;
+  globalThis.window = {
+    location: { hostname: 'localhost', pathname: '/' },
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => {
+        stats.setCount += 1;
+        store.set(k, String(v));
+      },
+      removeItem: (k) => {
+        stats.removeCount += 1;
+        store.delete(k);
+      },
+    },
+  };
+  return Promise.resolve()
+    .then(() => fn({ store, stats }))
+    .finally(() => {
+      if (prevWindow === undefined) delete globalThis.window;
+      else globalThis.window = prevWindow;
+    });
+}
+
+test('loadGhConfig defaults to arxmoa/extended-fasting-sync and migrates legacy fasting-solo once', async () => {
+  await withMockWindowStorage({}, () => {
+    const cfg = loadGhConfig();
+    assert.equal(cfg.owner, 'arxmoa');
+    assert.equal(cfg.repo, 'extended-fasting-sync');
+    assert.equal(cfg.branch, 'main');
+  });
+
+  await withMockWindowStorage(
+    {
+      [GH_CONFIG_STORAGE_KEY]: JSON.stringify({
+        owner: 'arxmoa',
+        repo: 'fasting-solo',
+        branch: 'main',
+      }),
+    },
+    ({ store, stats }) => {
+      const first = loadGhConfig();
+      assert.equal(first.repo, 'extended-fasting-sync');
+      assert.equal(stats.setCount, 1);
+      assert.equal(JSON.parse(store.get(GH_CONFIG_STORAGE_KEY)).repo, 'extended-fasting-sync');
+
+      const second = loadGhConfig();
+      assert.equal(second.repo, 'extended-fasting-sync');
+      assert.equal(stats.setCount, 1);
+    },
+  );
+});
+
+test('loadGhPat migrates legacy fasting_solo_gh_pat once and deletes legacy key', async () => {
+  await withMockWindowStorage(
+    { [LEGACY_PAT_STORAGE_KEY]: 'github_pat_legacy_example' },
+    ({ store, stats }) => {
+      const first = loadGhPat();
+      assert.equal(first, 'github_pat_legacy_example');
+      assert.equal(store.get(PAT_STORAGE_KEY), 'github_pat_legacy_example');
+      assert.equal(store.has(LEGACY_PAT_STORAGE_KEY), false);
+      assert.equal(stats.setCount, 1);
+      assert.equal(stats.removeCount, 1);
+
+      const second = loadGhPat();
+      assert.equal(second, 'github_pat_legacy_example');
+      assert.equal(stats.setCount, 1);
+      assert.equal(stats.removeCount, 1);
+    },
+  );
+});
+
+test('PAT is not persisted when GitHub connection verification fails', async () => {
+  await withMockWindowStorage({}, async ({ store }) => {
+    const failingFetch = async () => new Response('Unauthorized', { status: 401 });
+    const conn = await testGitHubConnection(
+      { owner: 'arxmoa', repo: 'extended-fasting-sync', branch: 'main' },
+      'github_pat_invalid_token',
+      failingFetch,
+    );
+    assert.equal(conn.status, 'auth_error');
+    if (conn.status === 'ok') {
+      saveGhPat('github_pat_invalid_token');
+    }
+    assert.equal(loadGhPat(), '');
+    assert.equal(store.has(PAT_STORAGE_KEY), false);
+  });
+
+  // Verify consumeHashPatBootstrap in src/app.js strips hash immediately and only calls saveGhPat inside conn.status === 'ok'
+  const appSource = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const fnStart = appSource.indexOf('async function consumeHashPatBootstrap()');
+  const fnEnd = appSource.indexOf('function getSelectedLedgerSession()', fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart);
+  const body = appSource.slice(fnStart, fnEnd);
+
+  const replaceIdx = body.indexOf('window.history.replaceState');
+  const testConnIdx = body.indexOf('testGitHubConnection');
+  const okBranchIdx = body.indexOf("if (conn.status === 'ok')");
+  const savePatIdx = body.indexOf('saveGhPat(pat)');
+  assert.ok(replaceIdx > 0 && testConnIdx > replaceIdx);
+  assert.ok(okBranchIdx > testConnIdx && savePatIdx > okBranchIdx);
+  assert.equal(body.indexOf('saveGhPat('), savePatIdx);
+});
+

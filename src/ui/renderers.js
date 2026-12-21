@@ -238,7 +238,7 @@ export function renderTimerView(state) {
           <div class="meta-row">
             <h2 class="h2">단식 종료 및 1차 원장 기록 준비</h2>
             <span class="mono" style="font-size:13px;color:var(--accent);font-weight:600">
-              실제 경과 ${roundHours1(elapsedHours)}시간 / 목표 ${activeSession.target_hours}시간
+              실제 경과 ${roundHours1(elapsedHours)}시간 / 목표 ${esc(activeSession.target_hours)}시간
             </span>
           </div>
           <p class="subtext" style="margin-top:0">
@@ -332,7 +332,7 @@ export function renderTimerView(state) {
       <div class="grid-12">
         <section class="card col-6">
           <div class="meta-row" style="font-size:12px;color:var(--text-sec)">
-            <span>${esc((FASTING_MODE_META[activeSession.mode] || FASTING_MODE_META.water_only).label)} · 목표 ${activeSession.target_hours}시간</span>
+            <span>${esc((FASTING_MODE_META[activeSession.mode] || FASTING_MODE_META.water_only).label)} · 목표 ${esc(activeSession.target_hours)}시간</span>
             <span class="mono">시작 ${esc(formatKstShortTime(activeSession.started_at))}</span>
           </div>
 
@@ -563,7 +563,7 @@ export function renderRefeedView(state) {
                 (meal, idx) => `
                   <button type="button" class="quick-btn" data-action="add-quick-refeed" data-session-id="${esc(effectiveSession.id)}" data-meal-idx="${idx}">
                     <strong>+ ${esc(meal.name)}</strong>
-                    <span>${meal.stage}단계</span>
+                    <span>${esc(meal.stage)}단계</span>
                   </button>`,
               ).join('')}
             </div>
@@ -614,7 +614,7 @@ export function renderRefeedView(state) {
                             <div>
                               <div class="h3">${esc(meal.name)}</div>
                               <div style="font-size:12px;color:var(--text-sec);margin-top:2px">
-                                ${meal.stage}단계 · ${tol} · <span class="mono">${esc(formatKstShortTime(meal.at))}</span>
+                                ${esc(meal.stage)}단계 · ${tol} · <span class="mono">${esc(formatKstShortTime(meal.at))}</span>
                               </div>
                             </div>
                             <button type="button" class="icon-del-btn" aria-label="${esc(meal.name)} 삭제" data-action="remove-refeed" data-session-id="${esc(effectiveSession.id)}" data-meal-id="${esc(meal.id)}">✕</button>
@@ -896,7 +896,7 @@ export function renderLedgerView(state) {
                           <button type="button" class="session-select-btn" data-action="select-ledger-session" data-id="${esc(s.id)}">
                             <div class="btn-row" style="gap:6px">
                               <span class="mono" style="font-size:16px;font-weight:700">${hrs < 1 ? `${Math.max(1, Math.round((endMs - s.started_at) / 60000))}분` : `${hrs}시간`}</span>
-                              <span style="font-size:12px;color:var(--text-sec)">/ 목표 ${s.target_hours}h · ${esc((FASTING_MODE_META[s.mode] || FASTING_MODE_META.water_only).shortLabel)}</span>
+                              <span style="font-size:12px;color:var(--text-sec)">/ 목표 ${esc(s.target_hours)}h · ${esc((FASTING_MODE_META[s.mode] || FASTING_MODE_META.water_only).shortLabel)}</span>
                             </div>
                             <div class="btn-row" style="margin-top:4px;font-size:12px;color:var(--text-sec);gap:6px">
                               <span class="mono">${esc(toKstDate(endMs))}</span>
@@ -970,11 +970,13 @@ export function renderSyncGuideView(state) {
       <div class="grid-12">
         <section class="card col-7">
           <div style="border-bottom:1px solid var(--sep);padding-bottom:14px">
-            <p class="eyebrow">단일 레포 멀티기기 동기화 · 월별 분할 data/YYYY-MM.json · 자동 재배포 차단</p>
-            <h1 class="h1">동일 레포 GitHub 동기화</h1>
+            <div class="meta-row" style="gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <p class="eyebrow" style="margin:0">멀티기기 동기화 · 월별 분할 data/YYYY-MM.json · Private 저장소 격리</p>
+              <span class="badge badge-green">Public Space (동기화 데이터는 Private 저장소 격리)</span>
+            </div>
+            <h1 class="h1">GitHub Private 저장소 동기화</h1>
             <p class="subtext">
-              앱과 <span class="mono">data/YYYY-MM.json</span>을 같은 저장소에 보관합니다.
-              GitHub Pages 주소에서 접속하면 저장소 소유자·이름이 자동 인식되며,
+              정적 웹앱(<span class="mono">fasting-solo</span>)과 개인 단식 기록(<span class="mono">extended-fasting-sync</span>)을 분리합니다.
               <span class="mono">dirtyMonths + 당월 + 직전월</span>을 함께 동기화해 월 경계 단식도 누락되지 않습니다.
             </p>
           </div>
@@ -986,8 +988,8 @@ export function renderSyncGuideView(state) {
                 <input id="gh-owner" class="input" type="text" placeholder="예: arxmoa" value="${esc(ghConfig.owner)}" />
               </div>
               <div class="field">
-                <label class="label" for="gh-repo">단일 저장소 이름</label>
-                <input id="gh-repo" class="input" type="text" placeholder="예: fasting-solo" value="${esc(ghConfig.repo)}" />
+                <label class="label" for="gh-repo">Private 동기화 저장소 이름</label>
+                <input id="gh-repo" class="input" type="text" placeholder="예: extended-fasting-sync" value="${esc(ghConfig.repo)}" />
               </div>
             </div>
 
@@ -1012,7 +1014,7 @@ export function renderSyncGuideView(state) {
                 class="input mono"
                 type="password"
                 autocomplete="off"
-                placeholder="${storedPat ? '새 Fine-grained PAT(github_pat_...)를 입력하면 교체됩니다' : 'github_pat_... (이 저장소 1개 · Contents: Read and write)'}"
+                placeholder="${storedPat ? '새 Fine-grained PAT(github_pat_...)를 입력하면 교체됩니다' : 'github_pat_... (extended-fasting-sync 1개 · Contents: Read and write)'}"
               />
               <span class="mono" style="font-size:11px;color:var(--text-muted)">
                 격리 저장 키: localStorage['${PAT_STORAGE_KEY}']
@@ -1037,9 +1039,12 @@ export function renderSyncGuideView(state) {
 
             <div class="btn-row">
               <button type="button" class="btn-secondary" ${isSyncing ? 'disabled' : ''} data-action="pull-all-months">전체 이력 불러오기 (data/*)</button>
-              <button type="button" class="btn-secondary" ${isSyncing ? 'disabled' : ''} data-action="bootstrap-same-origin">토큰 없이 읽기 (Public Pages)</button>
+              <button type="button" class="btn-secondary" ${isSyncing ? 'disabled' : ''} data-action="copy-mobile-url">모바일 연결 URL 복사</button>
               <button type="button" class="btn-danger" data-action="clear-pat">토큰 즉시 삭제</button>
             </div>
+            <p class="subtext" style="margin:2px 0 0;font-size:11.5px">
+              개인 기기 전송 후 기록 삭제 권장
+            </p>
 
             ${
               syncResult &&
@@ -1054,12 +1059,12 @@ export function renderSyncGuideView(state) {
           <hr class="divider" />
 
           <div class="stack-sm" style="gap:6px;font-size:12px;color:var(--text-sec)">
-            <p class="h3" style="color:var(--text)">개선된 단일 레포 동기화 규약</p>
+            <p class="h3" style="color:var(--text)">개선된 Private 저장소 동기화 규약</p>
             <p style="margin:0">• <strong>No-op 커밋 생략:</strong> 병합 결과가 원격과 동일하면 PUT을 생략해 빈 커밋을 만들지 않습니다.</p>
             <p style="margin:0">• <strong>하위 배열 합집합 병합:</strong> PC·모바일 동시 기록 시 전해질·체크인·보식 항목이 덮어씌워지지 않고 id 기준으로 합쳐집니다.</p>
             <p style="margin:0">• <strong>캐시 방지 + 백오프 재시도:</strong> 모든 GET에 <span class="mono">cache: 'no-store'</span>를 적용해 409 재시도 시 구 SHA 캐시 충돌을 방지합니다.</p>
             <p style="margin:0">• <strong>월 경계 보호:</strong> 당월(<span class="mono">${esc(currentMonthPath)}</span>, ${activeMonthlyCount}건) + 직전월 + 미동기화 월(${dirtyMonths.length > 0 ? esc(dirtyMonths.join(', ')) : '없음'})을 한 번에 동기화합니다.</p>
-            <p style="margin:0">• <strong>공개 범위 주의:</strong> 단일 Public 저장소에서는 <span class="mono">data/*.json</span>이 공개됩니다. 건강 기록을 비공개로 유지하려면 저장소를 Private으로 전환(GitHub Pro / Cloudflare Pages)하세요.</p>
+            <p style="margin:0">• <strong>Private 데이터 격리:</strong> 정적 앱(<span class="mono">fasting-solo</span>)과 분리된 Private 저장소(<span class="mono">extended-fasting-sync</span>)에 <span class="mono">data/*.json</span>을 저장하며, Pages 배포 시 <span class="mono">_site/</span> 스테이징으로 <span class="mono">data/</span>를 원천 배제합니다.</p>
           </div>
 
           <hr class="divider" />
