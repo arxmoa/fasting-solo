@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { createDemoSeedSessions } from '../src/lib/fastingLogic.js';
 import {
   canonicalizeSessions,
-  detectRepoFromLocation,
   encodeUtf8ToBase64,
   getMonthlyDataPath,
   GH_CONFIG_STORAGE_KEY,
@@ -18,15 +17,10 @@ import {
   syncMonthWithGitHub,
   testGitHubConnection,
 } from '../src/lib/ghSync.js';
-import { LEGACY_PAT_STORAGE_KEY, loadGhConfig, loadGhPat, saveGhPat } from '../src/lib/storage.js';
+import { LEGACY_PAT_STORAGE_KEY, loadGhConfig, loadGhPat } from '../src/lib/storage.js';
 
 test('single-repo location detection & year-month validation guard', () => {
   assert.equal(PAT_STORAGE_KEY, 'pidas_spoke_fasting-solo_gh_pat');
-  assert.deepEqual(
-    detectRepoFromLocation({ hostname: 'arxmoa.github.io', pathname: '/fasting-solo/' }),
-    { owner: 'arxmoa', repo: 'fasting-solo' },
-  );
-  assert.equal(detectRepoFromLocation({ hostname: 'localhost', pathname: '/' }), null);
 
   assert.equal(isValidYearMonth('2026-12'), true);
   assert.equal(isValidYearMonth('58840-12'), false);

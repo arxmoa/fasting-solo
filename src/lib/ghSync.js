@@ -32,22 +32,6 @@ export function getSessionYearMonth(session) {
   return toKstYearMonth(session.started_at);
 }
 
-/**
- * Auto-detects GitHub Pages single-repo owner & repo from window.location.
- * Example: https://arxmoa.github.io/fasting-solo/ -> { owner: 'arxmoa', repo: 'fasting-solo' }
- */
-export function detectRepoFromLocation(loc = typeof window !== 'undefined' ? window.location : null) {
-  if (!loc || !loc.hostname) return null;
-  const hostMatch = /^([a-z0-9-]+)\.github\.io$/i.exec(loc.hostname);
-  if (!hostMatch) return null;
-  const owner = hostMatch[1];
-  const segments = String(loc.pathname || '')
-    .split('/')
-    .filter(Boolean);
-  const repo = segments[0] || `${owner}.github.io`;
-  return { owner, repo };
-}
-
 export function isForbiddenPat(pat) {
   const clean = String(pat || '').trim();
   if (!clean) return false;
